@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Οπτικοποίηση Αναπτύγματος Maclaurin — f(x) = 1 / (1 - x²)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 1150px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    header {
+      width: 100%;
+      max-width: 1150px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; color: #38bdf8; }
+    header p { font-size: 0.9rem; color: #94a3b8; }
+    .canvas-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    canvas {
+      width: 100%;
+      height: 520px;
+      background: #0b1120;
+      border-radius: 12px;
+      cursor: crosshair;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      padding: 4px 8px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .line-sample { width: 22px; height: 3px; border-radius: 2px; }
+    .dashed-sample {
+      width: 22px;
+      height: 0;
+      border-top: 3px dashed #f97316;
+    }
+    .controls-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .control-group {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+    .badge {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .badge.orange { background: #c2410c; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { background: #475569; }
+    button.safe { border-color: #10b981; color: #6ee7b7; }
+    button.danger { border-color: #ef4444; color: #fca5a5; }
+    .formula-box {
+      font-family: "Courier New", monospace;
+      font-size: 0.85rem;
+      background: #020617;
+      padding: 10px;
+      border-radius: 8px;
+      color: #fdba74;
+      overflow-x: auto;
+      white-space: nowrap;
+      border: 1px solid #1e293b;
+    }
+    .results-box {
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #334155;
+      transition: all 0.2s;
+    }
+    .results-box.inside {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: #10b981;
+    }
+    .results-box.outside {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: #ef4444;
+    }
+    .status-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .inside .status-title { color: #34d399; }
+    .outside .status-title { color: #f87171; }
+    .val-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .val-row:last-child { border-bottom: none; }
+    .val-num { font-family: monospace; font-weight: 700; font-size: 0.95rem; }
+    .explain-note {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Ψηφιακός Καρτεσιανός Πίνακας — Ανάπτυγμα Maclaurin</h1>
+      <p>Σύγκριση της συνάρτησης <strong>f(x) = 1 / (1 - x²)</strong> με το πολυώνυμο <strong>1 + x² + x⁴ + ... + x²ᴺ</strong></p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="canvas-card">
+      <canvas id="graphCanvas"></canvas>
+      <div class="legend">
+        <div class="legend-item">
+          <span class="line-sample" style="background:#38bdf8;"></span>
+          <span>Πραγματική f(x) = 1/(1-x²)</span>
+        </div>
+        <div class="legend-item">
+          <span class="dashed-sample"></span>
+          <span>Ανάπτυγμα Maclaurin (N όροι)</span>
+        </div>
+        <div class="legend-item">
+          <span class="line-sample" style="background:rgba(16,185,129,0.35); height:12px;"></span>
+          <span>Διάστημα Σύγκλισης (-1, 1)</span>
+        </div>
+        <div class="legend-item">
+          <span class="line-sample" style="background:#ef4444; height:12px; width:2px;"></span>
+          <span>Ασύμπτωτες x = ±1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div class="control-group">
+        <label>
+          <span>Πλήθος όρων (N):</span>
+          <span class="badge orange" id="nDisplay">N = 3 (έως x⁶)</span>
+        </label>
+        <input type="range" id="nSlider" min="0" max="15" value="3" step="1" />
+        <div class="formula-box" id="formulaBox" style="margin-top:10px;">
+          P(x) = 1 + x² + x⁴ + x⁶
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>
+          <span>Επιλογή τιμής x (ή κλικ στο γράφημα):</span>
+          <span class="badge" id="xDisplay">x = 0.50</span>
+        </label>
+        <input type="range" id="xSlider" min="-2.2" max="2.2" value="0.5" step="0.01" />
+        <div class="presets" style="margin-top:10px;">
+          <button class="safe" onclick="setValues(0.5, 4)">Μέσα: x = 0.5</button>
+          <button class="safe" onclick="setValues(0.85, 10)">Κοντά στο όριο: x = 0.85</button>
+          <button class="danger" onclick="setValues(1.5, 5)">Έξω: x = 1.5 (Χάος!)</button>
+          <button class="danger" onclick="setValues(-1.8, 5)">Έξω: x = -1.8</button>
+        </div>
+      </div>
+
+      <div class="results-box inside" id="resultsBox">
+        <div class="status-title" id="statusTitle">✅ ΜΕΣΑ ΣΤΗΝ ΑΚΤΙΝΑ ΣΥΓΚΛΙΣΗΣ (|x| < 1)</div>
+        <div class="val-row">
+          <span>Πραγματική f(x):</span>
+          <span class="val-num" style="color:#38bdf8;" id="trueVal">1.3333</span>
+        </div>
+        <div class="val-row">
+          <span>Άθροισμα Maclaurin:</span>
+          <span class="val-num" style="color:#fb923c;" id="approxVal">1.3320</span>
+        </div>
+        <div class="val-row">
+          <span>Απόκλιση (Σφάλμα):</span>
+          <span class="val-num" id="errorVal">0.0013</span>
+        </div>
+        <p class="explain-note" id="explainNote">
+          Επειδή το x είναι ανάμεσα στο -1 και 1, οι δυνάμεις μικραίνουν και το πολυώνυμο πλησιάζει τέλεια τη συνάρτηση.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    const nSlider = document.getElementById('nSlider');
+    const xSlider = document.getElementById('xSlider');
+
+    let N = parseInt(nSlider.value);
+    let currentX = parseFloat(xSlider.value);
+
+    // Εύρος καρτεσιανού επιπέδου
+    const xMin = -2.5, xMax = 2.5;
+    const yMin = -3.0, yMax = 6.0;
+
+    function f(x) {
+      if (Math.abs(1 - x * x) < 1e-6) return NaN;
+      return 1 / (1 - x * x);
+    }
+
+    function maclaurin(x, nTerms) {
+      let sum = 0;
+      for (let k = 0; k <= nTerms; k++) {
+        sum += Math.pow(x, 2 * k);
+      }
+      return sum;
+    }
+
+    function toCanvasX(x, width) {
+      return ((x - xMin) / (xMax - xMin)) * width;
+    }
+
+    function toCanvasY(y, height) {
+      return height - ((y - yMin) / (yMax - yMin)) * height;
+    }
+
+    function fromCanvasX(px, width) {
+      return xMin + (px / width) * (xMax - xMin);
+    }
+
+    function buildFormulaText(n) {
+      let parts = ['1'];
+      for (let k = 1; k <= Math.min(n, 5); k++) {
+        parts.push(`x^${2 * k}`);
+      }
+      if (n > 5) parts.push(`... + x^${2 * n}`);
+      return 'P(x) = ' + parts.join(' + ');
+    }
+
+    function updateUI() {
+      document.getElementById('nDisplay').textContent = `N = ${N} (έως x^${2 * N})`;
+      document.getElementById('xDisplay').textContent = `x = ${currentX.toFixed(2)}`;
+      document.getElementById('formulaBox').textContent = buildFormulaText(N);
+
+      const trueY = f(currentX);
+      const approxY = maclaurin(currentX, N);
+      const isInside = Math.abs(currentX) < 1;
+
+      const box = document.getElementById('resultsBox');
+      const title = document.getElementById('statusTitle');
+      const note = document.getElementById('explainNote');
+
+      document.getElementById('trueVal').textContent = isNaN(trueY) ? '∞ (Αόριστο)' : trueY.toFixed(4);
+      document.getElementById('approxVal').textContent = approxY > 1e6 ? '+∞ (Εκτοξεύεται!)' : approxY.toFixed(4);
+
+      if (isInside) {
+        box.className = 'results-box inside';
+        title.textContent = '✅ ΜΕΣΑ ΣΤΗΝ ΑΚΤΙΝΑ ΣΥΓΚΛΙΣΗΣ (|x| < 1)';
+        document.getElementById('errorVal').textContent = Math.abs(trueY - approxY).toFixed(5);
+        note.textContent = 'Επειδή το x είναι μέσα στο (-1, 1), αυξάνοντας το N η πορτοκαλί καμπύλη ταυτίζεται με την μπλε.';
+      } else {
+        box.className = 'results-box outside';
+        title.textContent = '❌ ΕΞΩ ΑΠΟ ΤΗΝ ΑΚΤΙΝΑ ΣΥΓΚΛΙΣΗΣ (|x| ≥ 1)';
+        document.getElementById('errorVal').textContent = 'ΑΠΕΙΡΟ (Δεν συγκλίνει)';
+        note.textContent = 'Εδώ η πραγματική συνάρτηση είναι αρνητική (κάτω από τον άξονα), ενώ το άθροισμα Maclaurin εκτοξεύεται στο +∞!';
+      }
+
+      draw();
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Πράσινη ζώνη σύγκλισης (-1, 1)
+      const xLeft = toCanvasX(-1, w);
+      const xRight = toCanvasX(1, w);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.10)';
+      ctx.fillRect(xLeft, 0, xRight - xLeft, h);
+
+      // 2. Πλέγμα (Grid)
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#64748b';
+
+      for (let gx = -2; gx <= 2; gx += 0.5) {
+        const px = toCanvasX(gx, w);
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+        if (gx !== 0) ctx.fillText(gx.toString(), px - 8, toCanvasY(0, h) + 14);
+      }
+
+      for (let gy = -2; gy <= 5; gy += 1) {
+        const py = toCanvasY(gy, h);
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(w, py);
+        ctx.stroke();
+        if (gy !== 0) ctx.fillText(gy.toString(), toCanvasX(0, w) + 6, py + 4);
+      }
+
+      // 3. Κύριοι Άξονες X και Y
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      // Άξονας X
+      ctx.beginPath();
+      ctx.moveTo(0, toCanvasY(0, h));
+      ctx.lineTo(w, toCanvasY(0, h));
+      ctx.stroke();
+      // Άξονας Y
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(0, w), 0);
+      ctx.lineTo(toCanvasX(0, w), h);
+      ctx.stroke();
+
+      // 4. Κατακόρυφες ασύμπτωτες στα x = -1 και x = 1
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      [xLeft, xRight].forEach(px => {
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 5. Σχεδίαση πραγματικής συνάρτησης f(x) = 1 / (1 - x²)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      const step = (xMax - xMin) / 800;
+
+      // Χωρίζουμε σε 3 κλάδους για να μη συνδέει πέρα από τις ασύμπτωτες ±1
+      const branches = [
+        [xMin, -1.005],
+        [-0.995, 0.995],
+        [1.005, xMax]
+      ];
+
+      branches.forEach(([start, end]) => {
+        ctx.beginPath();
+        let started = false;
+        for (let x = start; x <= end; x += step) {
+          const y = f(x);
+          if (y >= yMin - 2 && y <= yMax + 2) {
+            const px = toCanvasX(x, w);
+            const py = toCanvasY(y, h);
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      });
+
+      // 6. Σχεδίαση Πολυωνύμου Maclaurin (Πορτοκαλί διακεκομμένη)
+      ctx.save();
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      let startedM = false;
+      for (let x = xMin; x <= xMax; x += step) {
+        const y = maclaurin(x, N);
+        if (y >= yMin - 2 && y <= yMax + 2) {
+          const px = toCanvasX(x, w);
+          const py = toCanvasY(y, h);
+          if (!startedM) {
+            ctx.moveTo(px, py);
+            startedM = true;
+          } else {
+            ctx.lineTo(px, py);
+          }
+        } else {
+          startedM = false;
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Κατακόρυφη γραμμή δείκτη για το επιλεγμένο x
+      const curPx = toCanvasX(currentX, w);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(curPx, 0);
+      ctx.lineTo(curPx, h);
+      ctx.stroke();
+      ctx.restore();
+
+      // Κουκκίδα πάνω στην πραγματική f(x)
+      const trueY = f(currentX);
+      if (!isNaN(trueY) && trueY >= yMin && trueY <= yMax) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(curPx, toCanvasY(trueY, h), 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Κουκκίδα πάνω στο Maclaurin P(x)
+      const approxY = maclaurin(currentX, N);
+      if (approxY >= yMin && approxY <= yMax) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(curPx, toCanvasY(approxY, h), 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    function setValues(xVal, nVal) {
+      currentX = xVal;
+      N = nVal;
+      xSlider.value = xVal;
+      nSlider.value = nVal;
+      updateUI();
+    }
+
+    nSlider.addEventListener('input', (e) => {
+      N = parseInt(e.target.value);
+      updateUI();
+    });
+
+    xSlider.addEventListener('input', (e) => {
+      currentX = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    // Αλληλεπίδραση με κλικ/σύρσιμο πάνω στον καμβά
+    let isDragging = false;
+    function handlePointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const px = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      let newX = fromCanvasX(px, rect.width);
+      newX = Math.max(-2.2, Math.min(2.2, newX));
+      currentX = Math.round(newX * 100) / 100;
+      xSlider.value = currentX;
+      updateUI();
+    }
+
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; handlePointer(e); });
+    window.addEventListener('mousemove', (e) => { if (isDragging) handlePointer(e); });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    canvas.addEventListener('touchstart', (e) => { isDragging = true; handlePointer(e); }, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (isDragging) handlePointer(e); }, { passive: true });
+    window.addEventListener('touchend', () => { isDragging = false; });
+
+    window.addEventListener('resize', draw);
+    updateUI();
+  </script>
+</body>
+</html>
